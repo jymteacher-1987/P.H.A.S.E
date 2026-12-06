@@ -504,6 +504,24 @@
         "복사",
         "열전달"
       ]
+    },
+    {
+      "id": "total-internal-reflection",
+      "title": "굴절 법칙과 전반사",
+      "category": "waves-optics",
+      "description": "입사각과 굴절각을 기록해 사인비와 그래프 기울기로 굴절률을 알아보고, 임계각과 전반사를 확인합니다.",
+      "lessonNote": {
+        "question": "입사각과 굴절각의 사인값을 그래프로 나타내면 기울기는 굴절률과 어떤 관계일까요?",
+        "focus": "같은 시료와 진행 방향에서 각도를 5개 이상 기록한 뒤 추세선을 그리세요. 방향을 바꾸어 굴절각이 90°가 되는 임계각과 그 이후의 전반사 구간을 확인하세요."
+      },
+      "path": "experiments/total-internal-reflection.html?v=317a9eecf1",
+      "date": "2026-12-06",
+      "tags": [
+        "굴절 법칙",
+        "굴절률",
+        "임계각",
+        "전반사"
+      ]
     }
   ],
   "plays": [

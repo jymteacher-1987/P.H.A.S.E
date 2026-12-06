@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script src="../assets/js/browser-compat.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f3ef">
+<title>굴절 법칙 실험 — 사인비에서 임계각까지</title>
+<meta name="description" content="입사각과 굴절각의 사인값 비를 비교하고, 굴절각이 90도가 되는 임계각과 그보다 큰 입사각에서의 전반사를 확인하는 가상 실험.">
+<!--
+=== 교사 피드백 반영: 사인값의 비 → 임계각 → 전반사 ===
+관계: n₁ sin θ₁ = n₂ sin θ₂. θ₁>0인 굴절 구간에서 sin θ₁ / sin θ₂ = n₂ / n₁.
+그래프: 가로 sin θ₁, 세로 sin θ₂. n₁>n₂일 때 (n₂/n₁, 1)이 임계각의 끝점.
+경계: 임계각에서 굴절 방향 θ₂=90°. 더 큰 입사각에서 실제 굴절각 없음(전반사).
+0°: sin θ₁=sin θ₂=0, 현재 비 0/0은 정의되지 않음. 직선 관계식 자체는 성립.
+광선: 프레넬 세기는 밝기 보조에만 사용. 임계각의 접선 방향은 점선(유한한 투과광 아님).
+조작: 각도 드래그·슬라이더·버튼, 시료·방향, 임계각 정확 지점 및 그보다 1° 큰 지점.
+기록하기 버튼으로만 기록하고 매 기록 즉시 점 추가. 서로 다른 유효 입사각 5개 이상 후 추세선 선택.
+그래프의 점은 직접 기록한 값만. 선택 추세선은 자유 절편으로 구해 굴절 가능한 전체 구간으로 연장하며 전반사 구간에는 표시하지 않음.
+추세선 선택 후 기울기 m과 스넬 모형의 m=n₁/n₂ 관계 표시. 공기 굴절률 1.00에서 공기→시료는 n시료≈1/m, 시료→공기는 n시료≈m. 상충 자료에서는 굴절률 추정 보류.
+추세선 표시 후 시료→공기 그래프에서 임계각 오른쪽을 빗금으로 구분. 전반사에서는 굴절각이 없어 기록 버튼 비활성화. 0°는 굴절각 0°이나 비 0/0이 정의되지 않는 별도 경우.
+입사각·굴절각·임계각은 소수 첫째 자리로 표시하며, 내부 계산과 임계각 경계는 정확값 유지.
+빛의 세기는 작은 보조 막대에만 표시. 무흡수, 곡면 반사·용기 영향 생략. 외부 저장·제출 없음.
+-->
+<style>
+:root{--bg:#f8f3ef;--ink:#342d2a;--muted:#6d625e;--faint:#9a8880;--line:#e7dad3;--paper:#fff;--soft:#fbf6f3;--tint:#f8f0ec;--accent:#875a49;--accent2:#a8877a;--rose:#d5908e;--cyan:#2f7f9c;--refl:#c0605c}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg)}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:#fff;padding:5px 10px;font-size:12.5px;font-weight:700;min-height:32px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:hover{background:var(--tint)}button:active{background:#f2e7e1}
+button[aria-pressed=true]{background:var(--tint);border-color:#dfcdc5;color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+button:disabled{cursor:not-allowed;background:var(--soft);color:var(--faint);border-color:var(--line)}
+[hidden]{display:none!important}
+.app{max-width:1800px;margin:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none}
+h1{font-size:21px;letter-spacing:-.6px;margin:0;line-height:1.25}
+h1 small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;min-width:0}
+.mid{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.stagecard{display:flex;flex-direction:column;overflow:hidden}
+.stagewrap{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:8px;padding:8px;min-height:0}
+.pane{display:flex;flex-direction:column;min-height:0;min-width:0}
+.pane-head{flex:none;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;font-weight:750;color:#5a4a43;padding:0 4px 4px}
+.pane-head small{font-size:10.5px;font-weight:600;color:var(--muted)}
+.canvasbox{position:relative;flex:1 1 0;min-height:260px;border-radius:10px;overflow:hidden}
+.canvasbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bench{touch-action:none;cursor:grab}#bench.drag{cursor:grabbing}
+.benchbox{background:#fdfbf9;border:1px solid #efe5df}
+.graphbox{background:#fff;border:1px solid #efe5df}
+.legend{flex:none;display:flex;flex-wrap:wrap;gap:2px 12px;margin:5px 4px 0;font-size:11px;color:var(--muted);line-height:1.4}
+.legend .it{display:inline-flex;align-items:center;gap:5px}
+.sw{display:inline-block;width:20px;height:0;border-top:3px solid var(--c)}
+.sw.dash{border-top-style:dashed;border-top-width:2px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c)}
+.side{padding:11px 13px;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.grp{min-width:0}
+.grp+.grp{border-top:1px solid var(--line);padding-top:8px}
+.gh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13px;font-weight:750;margin-bottom:5px}
+.gh small{font-size:10.5px;font-weight:600;color:var(--muted)}
+.row{display:flex;gap:5px}
+.row>button{flex:1;padding:4px 2px;min-width:0}
+.row>button small{display:block;font-size:10.5px;font-weight:600;color:var(--muted)}
+.angle{display:flex;align-items:baseline;justify-content:center;gap:4px;font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.angle strong{font-size:30px;font-weight:800;letter-spacing:-.6px;color:#c42d27}
+.angle span{font-size:14px;color:var(--muted);font-weight:700}
+.reads{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rd{border:1px solid var(--line);border-radius:10px;padding:5px 9px;background:#fdfaf8}
+.rd label{display:block;font-size:11px;color:var(--muted)}
+.rd strong{font-size:20px;font-weight:800;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.rd .u{font-size:12px;color:var(--muted);font-weight:600;margin-left:2px}
+.rd.t strong{color:var(--cyan)}.rd.r strong{color:var(--refl)}.rd.c strong{color:var(--accent)}
+.rd.off strong{color:var(--faint)}
+.range{display:block;width:100%;margin:0 0 7px;accent-color:#c42d27;cursor:pointer}
+.hint{font-size:11px;color:var(--muted);line-height:1.45;margin-top:5px}
+.key{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start;background:var(--soft);border:1px solid #eadfd8;border-radius:12px;padding:10px 12px;min-height:0}
+.key h3{margin:0 0 5px;font-size:13px;color:var(--accent)}
+.key p{margin:0 0 6px;font-size:13px;line-height:1.55}
+.key p.sub{font-size:12px;color:var(--muted);margin-top:auto;margin-bottom:0}
+.key b{color:var(--accent)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(52,45,42,.45);display:flex;align-items:center;justify-content:center;padding:14px}
+.mcard{background:#fff;border-radius:16px;max-width:680px;width:100%;max-height:92vh;overflow:auto;padding:16px 20px;font-size:13.5px;line-height:1.7;box-shadow:0 20px 50px rgba(52,45,42,.25)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mcard h2{font-size:18px;margin:0}
+.mcard h3{font-size:14.5px;margin:12px 0 2px;color:var(--accent)}
+.mcard p,.mcard ul{margin:6px 0}
+.mcard ul{padding-left:20px}
+.law{flex:none;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--soft);margin:3px 0 6px;line-height:1.5;font-size:14px;color:var(--accent);font-weight:750}
+.law small{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:3px}.law output{font-variant-numeric:tabular-nums}.math-note,.bench-note{flex:none;font-size:11px;line-height:1.5;color:var(--muted);margin:6px 3px 0;min-height:34px}.math-note{min-height:50px}.jump{margin-top:7px}.jump button{font-size:11.5px}.rd.s strong{font-size:17px;color:var(--accent)}
+.trial-row{flex:none;display:flex;gap:5px;margin:4px 0 6px}.trial-row button{flex:1;font-size:11.5px;padding:4px 2px;min-height:29px}.live-sines{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}.observation-box{flex:none;margin:0 0 6px;border:1px solid var(--line);border-radius:9px;overflow:hidden}.observation-box table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:10.5px;font-variant-numeric:tabular-nums}.observation-box th{background:var(--soft);padding:5px 1px;font-size:10px;font-weight:700;color:var(--muted)}.observation-box td{text-align:center;padding:4px 1px;height:24px;border-top:1px solid #f0e7e2;white-space:nowrap}.observation-box tr.current{background:#f8f0ec;color:var(--accent);font-weight:750}.observation-box th:last-child{width:20%}.observation-box td:last-child{font-weight:750;color:var(--accent)}.observation-note{flex:none;font-size:10px;line-height:1.4;color:var(--muted);margin:0 2px 5px}.lesson-choice{flex-direction:column}.lesson-choice button{text-align:left;padding:5px 8px;font-size:11.5px}.intensity{flex:none;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fdfbf9}.intensity h3{font-size:10.5px;margin:0 0 5px;color:var(--muted);font-weight:650}.int-row{display:grid;grid-template-columns:30px 1fr 34px;align-items:center;gap:5px;font-size:10px;color:var(--muted);margin-top:3px}.meter{height:5px;background:#eee5e0;border-radius:5px;overflow:hidden}.meter i{display:block;height:100%;background:#c0605c}.int-row.transmit .meter i{background:#2f7f9c}.int-row output{text-align:right;font-variant-numeric:tabular-nums}.law{padding:7px 9px;margin-bottom:5px;font-size:13px}.law small{font-size:10.5px}.math-note{min-height:45px;font-size:10.5px}.key p{font-size:12px;line-height:1.5}.key p.sub{font-size:10.5px}.key{padding:8px 10px}
+.canvasbox.graphbox{min-height:110px}.minimal-actions{display:flex;flex:none;gap:5px;margin:1px 0 5px}.minimal-actions button{flex:1;font-size:11px;padding:4px 2px;min-height:29px}.minimal-actions #recordBtn{background:var(--accent);border-color:var(--accent);color:#fff}.minimal-actions #clearBtn{flex:.5}.observation-box{max-height:144px;overflow:auto}.observation-box th{position:sticky;top:0;z-index:1}.observation-box td{height:20px;padding:2px 1px}.observation-box th{font-size:9.5px;padding:3px 1px}.minimal-plot-tools{display:flex;flex:none;align-items:center;gap:6px;margin-top:3px;font-size:9.5px;color:var(--muted)}.minimal-plot-tools button{min-height:23px;padding:2px 5px;font-size:9.5px}.minimal-plot-tools button[aria-pressed=true]{background:#eadbd2}.law{padding:5px 8px;margin:1px 0 4px}.law small{font-size:10px}.math-note{font-size:10px;min-height:29px;margin-top:3px;line-height:1.4}
+.rotate{display:none}
+.minimal-actions #recordBtn:disabled{background:var(--soft);border-color:var(--line);color:var(--muted)}
+#recordStatus[data-state=tir],#recordStatus[data-state=undefined]{font-weight:750;color:var(--accent)}
+@media (hover:none) and (orientation:portrait){
+  .rotate{display:flex;position:fixed;inset:0;z-index:200;background:rgba(248,243,239,.94);align-items:center;justify-content:center;flex-direction:column;gap:10px;font-size:16px;font-weight:750;color:var(--accent);text-align:center;padding:20px}
+  .app{filter:blur(2px)}
+}
+@media (min-width:820px) and (min-height:440px){
+  html,body{height:100%;overflow:hidden}
+  .app{height:100vh;height:100dvh}
+  .mid{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) clamp(262px,24vw,330px);grid-template-areas:"stage side"}
+  .stagecard{grid-area:stage;min-height:0}
+  .stagewrap{flex:1;min-height:0}
+  .canvasbox{min-height:0}
+  .side{grid-area:side;min-height:0;height:100%}
+}
+@media (max-width:819px), (max-height:439px){
+  .stagewrap{grid-template-columns:1fr}
+  .canvasbox{flex:none;height:340px}
+}
+</style>
+</head>
+<body>
+<div class="rotate" role="alert">화면을 가로로 돌려 주세요<small style="font-weight:600;color:#6d625e">각도판과 그래프를 한 화면에 보려면 가로 화면이 필요합니다.</small></div>
+<div class="app">
+  <header>
+    <h1>굴절 법칙과 전반사<small>각도를 바꾸어 사인비를 비교하세요</small></h1>
+    <button id="helpBtn" type="button">? 도움말</button>
+  </header>
+
+  <main class="mid">
+    <section class="card stagecard" aria-label="실험 장치와 그래프">
+      <div class="stagewrap">
+        <div class="pane">
+          <div class="pane-head"><span>각도판 · 반원 시료 · 레이저</span><small>레이저를 끌어 입사각을 바꾸세요</small></div>
+          <div class="canvasbox benchbox"><canvas id="bench" tabindex="0" aria-label="광학대. 레이저를 끌거나 좌우 화살표 키로 입사각을 바꿉니다."></canvas></div>
+          <div class="legend">
+            <span class="it"><span class="sw" style="--c:#d62824"></span>레이저 빛</span>
+            <span class="it"><span class="sw dash" style="--c:#9a8880"></span>법선</span>
+            <span class="it" id="lgC"><span class="sw dash" style="--c:var(--accent)"></span><span>θ<sub>c</sub> 임계각</span></span>
+            <span class="it">θ₁ 입사각 · θ₂ 굴절각</span>
+          </div>
+          <p class="bench-note" id="benchNote"></p>
+        </div>
+        <div class="pane">
+          <div class="pane-head"><span>각도별 관찰값 비교</span><small id="observationCount">기록 0개 · 추세선은 5개부터</small></div>
+          <div class="trial-row" aria-label="서로 다른 입사각 비교"><button type="button" id="trialA">15.0°</button><button type="button" id="trialB">30.0°</button><button type="button" id="trialC">45.0°</button></div>
+          <div class="minimal-actions"><button type="button" id="recordBtn" aria-describedby="recordStatus">＋ 기록하기</button><button type="button" id="trendBtn" aria-pressed="false" disabled>추세선 그리기</button><button type="button" id="clearBtn">지우기</button></div>
+          <div class="observation-box"><table aria-label="같은 시료와 방향에서 입사각별 굴절각과 사인비 비교"><thead><tr><th>입사각<br>θ₁ (°)</th><th>굴절각<br>θ₂ (°)</th><th>sin θ₁</th><th>sin θ₂</th><th>사인비<br>sin θ₁/sin θ₂</th></tr></thead><tbody id="observations"></tbody></table></div>
+          <p class="observation-note"><span id="recordStatus" role="status">각도를 관찰한 뒤 기록하기를 누르세요.</span> 사인비·그래프는 표의 sin값으로 계산합니다.</p>
+          <div class="law">지금 사인비 : <output id="ratioValue">≈ 1.5000</output><div class="live-sines"><span>sin θ₁ = <output id="sinI">0.50000</output></span><span>sin θ₂ = <output id="sinR">0.33333</output></span></div><small id="indexRatio">다른 입사각에서도 같은 비인지 비교하세요.</small></div>
+          <div class="canvasbox graphbox"><canvas id="graph" aria-label="기록할 때마다 추가되는 사인값의 점과, 버튼으로 선택하는 추세선"></canvas></div>
+          <div class="minimal-plot-tools"><span id="plotLegend">점: 기록값 · 추세선: 굴절 가능한 구간까지 연장</span></div>
+          <p class="math-note" id="graphNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card side" id="side" aria-label="조작과 결과">
+      <div class="grp">
+        <div class="gh">시료<small>굴절률 n</small></div>
+        <div class="row" id="smpRow">
+          <button type="button" data-s="water">물<small>1.33</small></button>
+          <button type="button" data-s="glass">유리<small>1.50</small></button>
+          <button type="button" data-s="diamond">다이아몬드<small>2.41</small></button>
+        </div>
+      </div>
+      <div class="grp">
+        <div class="gh">탐구 순서</div>
+        <div class="row lesson-choice" id="dirRow">
+          <button type="button" data-d="in">① 굴절 법칙 · 공기 → 시료</button>
+          <button type="button" data-d="out">② 임계각 찾기 · 시료 → 공기</button>
+        </div>
+      </div>
+      <div class="grp">
+        <div class="gh">입사각</div>
+        <div class="angle"><strong id="vTh">30.0</strong><span>°</span></div>
+        <input id="thRange" class="range" type="range" min="0" max="89.9" step="0.1" value="30" aria-label="입사각 슬라이더">
+        <div class="row">
+          <button type="button" data-step="-1">−1°</button>
+          <button type="button" data-step="-0.1">−0.1°</button>
+          <button type="button" data-step="0.1">+0.1°</button>
+          <button type="button" data-step="1">+1°</button>
+        </div>
+        <div class="row jump"><button type="button" id="criticalBtn">임계각으로</button><button type="button" id="beyondBtn">조금 넘기기</button></div>
+      </div>
+      <div class="grp">
+        <div class="reads">
+          <div class="rd" id="bxRef"><label>굴절각</label><strong id="vRef">–</strong><span class="u" id="uRef">°</span></div>
+          <div class="rd c" id="bxC"><label id="lbC">임계각 θ<sub>c</sub></label><strong id="vC">–</strong><span class="u" id="uC">°</span></div>
+        </div>
+      </div>
+      <div class="key" aria-live="polite">
+        <h3>핵심</h3>
+        <p id="key1"></p>
+        <p id="key2"></p>
+        <p class="sub" id="key3"></p>
+      </div>
+      <div class="intensity" aria-label="빛의 세기 보조 표시"><h3>빛의 세기 (보조 · 입사광 = 100%)</h3><div class="int-row"><span>반사광</span><span class="meter"><i id="reflectBar"></i></span><output id="reflectPercent"></output></div><div class="int-row transmit"><span>굴절광</span><span class="meter"><i id="transmitBar"></i></span><output id="transmitPercent"></output></div></div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpT">
+  <div class="mcard">
+    <div class="mhead"><h2 id="helpT">도움말</h2><button type="button" data-close>닫기</button></div>
+    <h3>① 일반적인 굴절 법칙 실험</h3>
+    <p>먼저 공기 → 시료에서 15°·30°·45°처럼 입사각을 바꾸어 굴절각을 관찰합니다. ‘기록하기’를 누를 때마다 표에 관찰값이 남고 그래프에 점이 하나씩 찍힙니다. 서로 다른 유효 입사각 5개 이상을 기록하면 ‘추세선 그리기’를 누를 수 있습니다. 기록한 범위에서 사인비와 점의 배치를 비교합니다. 이 최소 기록 수가 법칙의 증명을 뜻하지는 않습니다. 시료나 진행 방향을 바꾸면 기록과 그래프를 비워 서로 다른 조건을 섞지 않습니다.</p>
+    <p>θ₁은 입사각, θ₂는 굴절각입니다. 두 각은 모두 경계면에 수직인 법선에서 잽니다. 레이저·슬라이더를 움직이며 <b>sin θ₁ / sin θ₂ = n₂ / n₁</b>을 확인하세요. n₁은 빛이 들어오는 쪽, n₂는 나가는 쪽의 굴절률입니다. 각도 자체의 비가 아니라 사인값의 비입니다.</p>
+    <p>그래프의 점은 직접 기록한 값입니다. ‘추세선 그리기’를 누르면 모든 기록점에 맞춘 직선을 구해, 기록하지 않은 각도까지 연장합니다. 선은 두 사인값이 0~1인 굴절 가능한 구간에만 표시합니다. 공기 → 시료에서는 sin θ₁ = 1까지, 시료 → 공기에서는 임계각까지 이어지고 전반사 구간에는 그리지 않습니다. 원점에 강제로 맞추지는 않으며, 연장한 선은 실제로 추가 관찰한 점을 뜻하지 않습니다. 새 기록을 넣으면 점이 바로 추가되고 기존 추세선은 지워집니다. 버튼을 다시 누르면 모든 기록점에 맞춰 추세선을 새로 그립니다.</p>
+    <p>가로축이 sin θ₁, 세로축이 sin θ₂이므로 스넬 법칙을 정리하면 <b>sin θ₂ = (n₁/n₂)sin θ₁</b>입니다. 따라서 이 모형의 기울기 <b>m = n₁/n₂</b>는 표의 일정한 사인비 sin θ₁/sin θ₂의 역수입니다. 공기의 굴절률을 1.00으로 두었으므로 공기 → 시료에서는 <b>n시료 ≈ 1/m</b>, 시료 → 공기에서는 <b>n시료 ≈ m</b>로 추정합니다. 추세선을 그린 뒤 기울기와 이 관계를 표시합니다. 기록한 사인값의 반올림 때문에 회귀 기울기와 이론적인 비는 조금 다를 수 있으며, 사인비가 일정한 모형과 맞지 않는 자료에서는 굴절률 추정을 보류합니다.</p>
+    <p>시료 → 공기에서 추세선을 그리면 임계각보다 큰 입사각에 해당하는 오른쪽 영역을 빗금으로 표시합니다. 이 전반사 구간에는 실제 굴절각이 없어 기록 버튼이 비활성화되고 점을 추가할 수 없습니다. 임계각에서는 굴절 방향이 90°인 경계점을 기록할 수 있습니다. 임계각보다 작은 입사각에는 굴절각이 있습니다. 0°는 두 각이 모두 0°이지만 사인비 0/0이 정의되지 않아 기록하지 않는 별도 경우입니다.</p>
+    <h3>② 같은 법칙으로 임계각 찾기</h3>
+    <p>시료 → 공기에서는 입사각을 키우면 굴절각이 먼저 90°에 이릅니다. 이때의 입사각이 <b>임계각 θc</b>입니다. sin 90° = 1이므로 <b>sin θc = n₂ / n₁</b>입니다. ‘임계각으로’를 누르면 이 경계를, ‘조금 넘기기’를 누르면 전반사를 볼 수 있습니다.</p>
+    <p>임계각에서 경계면을 따라 표시한 점선은 <b>굴절 방향(90°)</b>을 뜻합니다. 경계면 밖으로 유한한 에너지가 전달되는 밝은 광선을 뜻하지 않습니다. 임계각보다 큰 입사각에서는 굴절을 가정한 계산값이 sin θ₂ &gt; 1이 되어 실제 굴절각이 없고 전반사합니다.</p>
+    <p>공기 → 시료에서는 전반사가 일어나지 않습니다. 0°에서는 두 사인값이 모두 0이므로 현재 비 0/0은 정의되지 않습니다. 다른 각도에서 비를 비교하세요. 입사각·굴절각·임계각은 소수 첫째 자리로 표시합니다. 계산은 정확한 경계를 유지하므로 반올림한 수동 입력과 ‘임계각으로’의 정확한 지점은 구분합니다. 화면 숫자는 각각 반올림한 값입니다.</p>
+    <p>작은 빛의 세기 막대는 보조 관찰용입니다. 같은 각도에서 일부는 반사되고 일부는 굴절되며, 임계각 부근에서 굴절광의 세기가 줄고 전반사 구간에서는 굴절광이 없습니다.</p>
+    <h3>장치와 가정</h3>
+    <p>빛이 반원 중심을 지나므로 둥근 면에서는 수직으로 입사하고, 평평한 경계면의 굴절을 비교합니다. 빨간빛 부근 굴절률 대푯값(물 1.33, 유리 1.50, 다이아몬드 2.41)을 사용합니다. 흡수·곡면 반사·물 용기 벽의 영향은 생략했습니다.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const DEG = Math.PI/180, MAXA = 89.9;
+const r1 = x => Math.round(x*10)/10;
+
+/** 스넬 법칙: 임계각 경계와 그 이후를 구분한다. 밝기는 보조 표현이다. */
+function fresnel(n1, n2, th){
+  const si = Math.sin(th*DEG), ci = Math.cos(th*DEG), demand = n1*si/n2;
+  const common = {sinI:si, demand};
+  if (demand > 1+1e-12) return {...common,status:'tir',tir:true,R:1,T:0,rDeg:null,sinR:null,ratio:null};
+  if (Math.abs(demand-1)<=1e-12) return {...common,status:'critical',tir:false,R:1,T:0,rDeg:90,sinR:1,ratio:si};
+  const st = Math.max(0,Math.min(1,demand)), ct = Math.sqrt(1-st*st);
+  const rs = (n1*ci-n2*ct)/(n1*ci+n2*ct), rp = (n2*ci-n1*ct)/(n2*ci+n1*ct);
+  const R = (rs*rs+rp*rp)/2;
+  return {...common,status:'refract',tir:false,R,T:1-R,rDeg:Math.asin(st)/DEG,sinR:st,ratio:si===0?null:si/st};
+}
+const SAMPLES = {
+  water:  {name:'물',        n:1.33, fill:'rgba(186,214,240,.55)', edge:'#7f9fc4'},
+  glass:  {name:'유리',      n:1.50, fill:'rgba(196,222,230,.55)', edge:'#86a9b6'},
+  diamond:{name:'다이아몬드', n:2.41, fill:'rgba(226,230,238,.75)', edge:'#8e98ab'}
+};
+const critDeg = n => Math.asin(1/n)/DEG;
+
+const MIN_RECORDS=5,MAX_RECORDS=30;
+const S={sample:'glass',dir:'in',theta:30,observations:[],plot:null,showTrend:false,message:'각도를 관찰한 뒤 기록하기를 누르면 표와 그래프에 함께 남습니다.',error:false};
+// This is a precision-consistency check, not proof of a law outside the observed range.
+function analyzeRecords(rows){
+  if(!Array.isArray(rows)||rows.length<MIN_RECORDS)return null;
+  if(rows.some(p=>![p.theta,p.sinI,p.sinR,p.ratio].every(Number.isFinite)||p.sinI<=0||p.sinI>1||p.sinR<=0||p.sinR>1))return null;
+  if(new Set(rows.map(p=>p.theta.toFixed(1))).size<MIN_RECORDS)return null;
+  const n=rows.length,mx=rows.reduce((a,p)=>a+p.sinI,0)/n,my=rows.reduce((a,p)=>a+p.sinR,0)/n;
+  const xx=rows.reduce((a,p)=>a+(p.sinI-mx)**2,0);if(xx<1e-14)return null;
+  const slope=rows.reduce((a,p)=>a+(p.sinI-mx)*(p.sinR-my),0)/xx,intercept=my-slope*mx;
+  const ratios=rows.map(p=>p.ratio),angles=rows.map(p=>p.theta),eps=.00000500001;
+  const lo=Math.max(...rows.map(p=>Math.max(0,p.sinI-eps)/Math.min(1,p.sinR+eps)));
+  const hi=Math.min(...rows.map(p=>(Math.min(1,p.sinI+eps))/Math.max(1e-12,p.sinR-eps)));
+  return {count:n,mean:ratios.reduce((a,x)=>a+x,0)/n,minRatio:Math.min(...ratios),maxRatio:Math.max(...ratios),minAngle:Math.min(...angles),maxAngle:Math.max(...angles),span:Math.max(...angles)-Math.min(...angles),consistent:lo<=hi,slope,intercept,minX:Math.min(...rows.map(p=>p.sinI)),maxX:Math.max(...rows.map(p=>p.sinI))};
+}
+// Extend the fitted line within the physical refraction domain, including its limiting boundary.
+function trendSegment(stats,n1,n2){
+  if(!stats||![stats.slope,stats.intercept,n1,n2].every(Number.isFinite)||n1<=0||n2<=0)return null;
+  const {slope,intercept}=stats;let left=0,right=Math.min(1,n2/n1);
+  if(Math.abs(slope)<1e-12){if(intercept<0||intercept>1)return null;}
+  else{
+    const atZero=-intercept/slope,atOne=(1-intercept)/slope;
+    left=Math.max(left,Math.min(atZero,atOne));right=Math.min(right,Math.max(atZero,atOne));
+  }
+  if(right<=left)return null;
+  const y=x=>Math.max(0,Math.min(1,intercept+slope*x));
+  return {start:{x:left,y:y(left)},end:{x:right,y:y(right)}};
+}
+function invalidatePlot(){S.plot=null;S.showTrend=false;}
+function recordCurrent(){
+  const [n1,n2]=n1n2(),f=fresnel(n1,n2,S.theta);S.error=true;
+  if(f.tir){S.message='전반사'+'에서는 실제 굴절각이 없어 사인비를 기록할 수 없습니다.';req();return false;}
+  if(f.ratio===null){S.message='0°에서는 사인비가 0/0으로 정의되지 않습니다. 다른 각도를 기록하세요.';req();return false;}
+  if(S.observations.some(p=>p.theta.toFixed(1)===S.theta.toFixed(1))){S.message='같은 표시 입사각은 이미 기록했습니다. 다른 각도를 관찰하세요.';req();return false;}
+  if(S.observations.length>=MAX_RECORDS){S.message='한 조건에서 30개까지 기록할 수 있습니다. 기록을 지우고 새로 비교하세요.';req();return false;}
+  const si=Number(f.sinI.toFixed(5)),sr=Number(f.sinR.toFixed(5));
+  if(sr===0){S.message='표시 정밀도에서 사인비를 계산할 수 없습니다. 입사각을 키워 주세요.';req();return false;}
+  S.observations.push({theta:S.theta,rDeg:f.rDeg,sinI:si,sinR:sr,ratio:Number((si/sr).toFixed(4))});
+  S.plot={rows:S.observations.map(p=>({...p})),stats:analyzeRecords(S.observations)};S.showTrend=false;
+  S.error=false;S.message=`${S.observations.length}개 기록했고 그래프에 점을 추가했습니다. `+(S.observations.length<MIN_RECORDS?`추세선을 그리려면 서로 다른 각도 ${MIN_RECORDS-S.observations.length}개를 더 기록하세요.`:'추세선 그리기를 누르면 모든 기록점에 맞춰 선을 그립니다.');req();return true;
+}
+function toggleTrend(){
+  if(S.showTrend){S.showTrend=false;S.error=false;S.message='추세선을 숨겼습니다. 기록한 점은 그대로 남습니다.';req();return true;}
+  const stats=analyzeRecords(S.observations);
+  if(!stats){S.error=true;S.message='추세선을 그리려면 서로 다른 유효 입사각을 5개 이상 기록하세요.';req();return false;}
+  S.plot={rows:S.observations.map(p=>({...p})),stats};S.showTrend=true;S.error=false;S.message='모든 기록점으로 구한 추세선을 굴절 가능한 전체 구간으로 연장했습니다. 전반사 구간에는 그리지 않습니다.';req();return true;
+}
+function resetRecords(){S.observations=[];invalidatePlot();S.error=false;S.message='기록을 비웠습니다. 관찰하고 기록하기를 눌러 다시 시작하세요.';}
+function comparisonAngles(){return S.dir==='in'?[15,30,45]:critDeg(SAMPLES[S.sample].n)>35?[10,20,30]:[5,10,15];}
+function renderObservations(f){
+  const rows=[...S.observations].sort((a,b)=>a.theta-b.theta).map(p=>`<tr class="${p.theta.toFixed(1)===S.theta.toFixed(1)?'current':''}"><td>${p.theta.toFixed(1)}</td><td>${p.rDeg.toFixed(1)}</td><td>${p.sinI.toFixed(5)}</td><td>${p.sinR.toFixed(5)}</td><td>${p.ratio.toFixed(4)}</td></tr>`);
+  while(rows.length<MIN_RECORDS)rows.push('<tr><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>');
+  $('observations').innerHTML=rows.join('');$('observationCount').textContent=`기록 ${S.observations.length}개 · 추세선은 ${MIN_RECORDS}개부터`;
+  comparisonAngles().forEach((a,i)=>{$(['trialA','trialB','trialC'][i]).textContent=a.toFixed(1)+'°';});
+  $('trendBtn').disabled=!S.plot?.stats;$('trendBtn').setAttribute('aria-pressed',String(S.showTrend));$('trendBtn').textContent=S.showTrend?'추세선 숨기기':'추세선 그리기';
+  $('recordBtn').disabled=f.tir||f.ratio===null;
+  $('recordBtn').textContent=f.tir?'굴절각 없음':f.ratio===null?'사인비 없음':'＋ 기록하기';
+  $('recordStatus').setAttribute('data-state',f.tir?'tir':f.ratio===null?'undefined':'ready');
+  $('recordStatus').textContent=f.tir?'전반사 구간: 굴절각 없음 · 기록과 점 추가 불가.':f.ratio===null?'0°: 굴절각도 0°이지만 사인비 0/0은 정의되지 않아 기록할 수 없습니다.':S.message;
+
+}
+const n1n2 = () => S.dir==='out' ? [SAMPLES[S.sample].n, 1] : [1, SAMPLES[S.sample].n];
+
+const $ = id => document.getElementById(id);
+const bench = $('bench'), graph = $('graph');
+const bctx = bench.getContext('2d'), gctx = graph.getContext('2d');
+function sizeCanvas(cv){
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio||1;
+  const w = Math.max(1, Math.round(r.width*d)), h = Math.max(1, Math.round(r.height*d));
+  if (cv.width!==w || cv.height!==h){ cv.width=w; cv.height=h; }
+  cv.getContext('2d').setTransform(d,0,0,d,0,0);
+  return {w:r.width, h:r.height};
+}
+
+/* ---------- 광학대 ---------- */
+let geo = null;
+function drawBench(){
+  const {w,h} = sizeCanvas(bench), c = bctx;
+  c.clearRect(0,0,w,h);
+  const half = Math.min(w,h)/2, cx = w/2, cy = h/2;
+  const Rp = half*0.68, Rb = Rp*0.76, L0 = Rp+half*0.08, L1 = L0+half*0.20;
+  geo = {cx,cy,Rp,L0,L1,half};
+  const smp = SAMPLES[S.sample];
+  const fs = Math.max(9.5, half*0.045);
+
+  // 각도판
+  c.beginPath(); c.arc(cx,cy,Rp,0,2*Math.PI); c.fillStyle='#fffdf8'; c.fill();
+  c.lineWidth=1; c.strokeStyle='#cdbcb3'; c.stroke();
+  for (let a=0;a<360;a++){
+    const dx=Math.sin(a*DEG), dy=-Math.cos(a*DEG), len = a%10===0?10:a%5===0?6:3;
+    c.beginPath(); c.moveTo(cx+dx*Rp,cy+dy*Rp); c.lineTo(cx+dx*(Rp-len),cy+dy*(Rp-len));
+    c.strokeStyle = a%10===0?'#6d625e':'#c3b3aa'; c.lineWidth = a%10===0?1.1:.7; c.stroke();
+  }
+  const rrL = Rp-10-fs*0.9, step = rrL*10*DEG >= fs*2 ? 10 : 30;
+  c.fillStyle='#6d625e'; c.font=`600 ${fs}px Pretendard, sans-serif`; c.textAlign='center'; c.textBaseline='middle';
+  for (let a=0;a<360;a+=step){ let v=a%180; if (v>90) v=180-v; c.fillText(String(v), cx+Math.sin(a*DEG)*rrL, cy-Math.cos(a*DEG)*rrL); }
+
+  // 시료(아래 반원)
+  c.beginPath(); c.moveTo(cx-Rb,cy); c.arc(cx,cy,Rb,0,Math.PI,false); c.closePath();
+  c.fillStyle=smp.fill; c.fill(); c.lineWidth=1.6; c.strokeStyle=smp.edge; c.stroke();
+  c.font=`700 ${Math.max(10.5,half*0.05)}px Pretendard, sans-serif`; c.textAlign='left';
+  c.textBaseline='top'; c.fillStyle='#9a8880'; c.fillText('공기 (n = 1.00)', 8, 8);
+  c.textBaseline='bottom'; c.fillStyle='#6d625e'; c.fillText(`${smp.name} (n = ${smp.n.toFixed(2)})`, 8, h-8);
+
+  // 법선
+  c.save(); c.setLineDash([5,4]); c.strokeStyle='#9a8880'; c.lineWidth=1;
+  c.beginPath(); c.moveTo(cx,cy-Rp+2); c.lineTo(cx,cy+Rp-2); c.stroke(); c.restore();
+
+  const [n1,n2] = n1n2(), th = S.theta*DEG, f = fresnel(n1,n2,S.theta);
+  const sgn = S.dir==='out' ? 1 : -1;            // +1: 레이저가 아래(시료) 쪽
+  const ux = -Math.sin(th), uy = sgn*Math.cos(th);
+
+  // 임계각 표시(시료→공기일 때만): 레이저 쪽 사분면의 점선
+  if (S.dir==='out'){
+    const tc = critDeg(smp.n)*DEG, dx=-Math.sin(tc), dy=Math.cos(tc);
+    c.save(); c.setLineDash([3,4]); c.strokeStyle='rgba(135,90,73,.75)'; c.lineWidth=1.3;
+    c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx+dx*Rp, cy+dy*Rp); c.stroke(); c.restore();
+    // 글자: 점선 바로 옆, 레이저가 없는 쪽(입사각 < 임계각이면 법선 반대쪽, 크면 법선 쪽)
+    const rr = Rb*0.62, px = cx+dx*rr, py = cy+dy*rr;
+    const away = S.theta < critDeg(smp.n) ? -1 : 1;
+    const ox = Math.cos(tc)*away, oy = Math.sin(tc)*away;   // 점선에 수직, +1 = 법선 쪽
+    c.font=`700 ${fs}px Pretendard, sans-serif`; c.fillStyle='#875a49'; c.textBaseline='middle';
+    c.textAlign = ox>=0 ? 'left' : 'right';
+    { // θ에 아래첨자 c
+      const tx = px+ox*9, ty = py+oy*9, wT = c.measureText('θ').width, small = `700 ${fs*0.72}px Pretendard, sans-serif`;
+      c.font = small; const wC = c.measureText('c').width; c.font = `700 ${fs}px Pretendard, sans-serif`;
+      const x0 = ox>=0 ? tx : tx - wT - wC;
+      c.textAlign='left'; c.fillText('θ', x0, ty);
+      c.font = small; c.fillText('c', x0 + wT, ty + fs*0.3);
+    }
+  }
+
+  // 광선
+  const far = Math.hypot(w,h);
+  const vis = I => I<=0 ? 0 : Math.max(0.07, Math.pow(I,0.55));
+  const beam = (x1,y1,a,col)=>{ if (a<=0) return;
+    c.save(); c.lineCap='round';
+    c.strokeStyle=`rgba(${col},${a*0.22})`; c.lineWidth=8; c.beginPath(); c.moveTo(cx,cy); c.lineTo(x1,y1); c.stroke();
+    c.strokeStyle=`rgba(${col},${a})`; c.lineWidth=2.6; c.beginPath(); c.moveTo(cx,cy); c.lineTo(x1,y1); c.stroke(); c.restore(); };
+  beam(cx+ux*L0, cy+uy*L0, 1, '214,40,36');
+  // 입사각이 아주 작으면 반사광이 레이저 몸체로 되돌아가므로 몸체 앞에서 끝냄(몸체 뒤로 새어 나오지 않게)
+  const lhB = Math.max(12, half*0.075), hitsLaser = 2*L1*Math.sin(th) < lhB/2 + 3;
+  const rLen = hitsLaser ? L0 : far;
+  beam(cx+Math.sin(th)*rLen, cy+sgn*Math.cos(th)*rLen, vis(f.R), '214,40,36');
+  if (!f.tir){ const r=f.rDeg*DEG; beam(cx+Math.sin(r)*far, cy-sgn*Math.cos(r)*far, vis(f.T), '214,40,36'); }
+
+  // 각 표시 호
+  const arc = (from, to, rad, col, txt)=>{
+    c.save(); c.strokeStyle=col; c.lineWidth=1.6; c.beginPath();
+    c.arc(cx,cy,rad,Math.min(from,to),Math.max(from,to)); c.stroke();
+    const mid=(from+to)/2; c.fillStyle=col; c.font=`700 ${fs}px Pretendard, sans-serif`; c.textAlign='center'; c.textBaseline='middle';
+    if (Math.abs(to-from) > 6*DEG) c.fillText(txt, cx+Math.cos(mid)*(rad+fs*0.95), cy+Math.sin(mid)*(rad+fs*0.95));
+    c.restore(); };
+  // 캔버스 각: 아래 법선 = +90°, 위 법선 = −90°
+  const down = Math.PI/2, up = -Math.PI/2;
+  if (S.dir==='out'){
+    arc(down, down+th, Rb*0.30, '#c42d27', 'θ₁');
+    if (!f.tir) arc(up, up+f.rDeg*DEG, Rb*0.30, '#d4562f', 'θ₂');
+  } else {
+    arc(up, up-th, Rb*0.30, '#c42d27', 'θ₁');
+    if (!f.tir) arc(down, down-f.rDeg*DEG, Rb*0.30, '#d4562f', 'θ₂');
+  }
+
+  // 평평한 경계면
+  c.strokeStyle=smp.edge; c.lineWidth=2; c.beginPath(); c.moveTo(cx-Rb,cy); c.lineTo(cx+Rb,cy); c.stroke();
+  // 임계각에서만 경계 방향(90°)을 점선으로 표시한다. 밝은 투과광이 아니다.
+  if (f.status==='critical'){
+    c.save(); c.setLineDash([7,5]); c.lineWidth=2; c.strokeStyle='#875a49';
+    c.beginPath(); c.moveTo(cx,cy); c.lineTo(w-16,cy); c.stroke(); c.restore();
+  }
+  // 레이저
+  c.save(); c.translate(cx+ux*(L0+L1)/2, cy+uy*(L0+L1)/2); c.rotate(Math.atan2(uy,ux));
+  const lw=L1-L0, lh=Math.max(12, half*0.075);
+  c.fillStyle='#4a3f3b'; c.beginPath(); if (c.roundRect) c.roundRect(-lw/2,-lh/2,lw,lh,4); else c.rect(-lw/2,-lh/2,lw,lh); c.fill();
+  c.fillStyle='#e0302a'; c.fillRect(-lw/2-2,-2.5,4,5);
+  c.fillStyle='#d5908e'; c.fillRect(lw/2-10,-lh/2+3,6,lh-6);
+  c.restore();
+  c.beginPath(); c.arc(cx,cy,2.2,0,2*Math.PI); c.fillStyle='#342d2a'; c.fill();
+}
+
+/* ---------- 사인값 관계 그래프 ---------- */
+function drawGraph(){
+  const {w,h}=sizeCanvas(graph),c=gctx;c.clearRect(0,0,w,h);
+  const L=44,R=14,B=42,side=Math.max(40,Math.min(w-L-R,h-72)),T=Math.max(30,(h-side-B)/2);
+  const X=x=>L+x*side,Y=y=>T+(1-y)*side;
+  const [n1,n2]=n1n2(),showTir=S.showTrend&&n1>n2,criticalX=n2/n1;
+  if(showTir){
+    const edge=X(criticalX),width=X(1)-edge;
+    c.save();c.fillStyle='#f4e5e1';c.fillRect(edge,T,width,side);
+    c.beginPath();c.rect(edge,T,width,side);c.clip();c.strokeStyle='#d7bab0';c.lineWidth=.8;c.setLineDash([]);
+    for(let offset=-side;offset<width;offset+=12){c.beginPath();c.moveTo(edge+offset,T+side);c.lineTo(edge+offset+side,T);c.stroke();}
+    c.restore();
+  }
+  c.font='600 10px Pretendard,sans-serif';c.textBaseline='middle';
+  const ticks=side<120?[0,.5,1]:[0,.2,.4,.6,.8,1];
+  for(const q of ticks){c.strokeStyle=q===0?'#ad9990':'#efe5df';c.lineWidth=1;c.beginPath();c.moveTo(X(q),T);c.lineTo(X(q),Y(0));c.stroke();c.beginPath();c.moveTo(L,Y(q));c.lineTo(X(1),Y(q));c.stroke();
+    c.fillStyle='#6d625e';c.textAlign='right';c.fillText(q.toFixed(1),L-7,Y(q));c.textAlign='center';c.fillText(q.toFixed(1),X(q),Y(0)+12);
+  }
+  c.fillStyle='#6d625e';c.textAlign='center';c.fillText('sin θ₁ (입사각)',L+side/2,Y(0)+30);c.save();c.translate(12,T+side/2);c.rotate(-Math.PI/2);c.fillText('sin θ₂ (굴절각)',0,0);c.restore();
+  if(showTir){
+    c.save();c.strokeStyle='#875a49';c.lineWidth=1.2;c.setLineDash([3,3]);c.beginPath();c.moveTo(X(criticalX),T);c.lineTo(X(criticalX),Y(0));c.stroke();c.restore();
+    c.fillStyle='#875a49';c.textAlign='center';c.fillText('sin θc',X(criticalX),T-12);
+  }
+  if(!S.plot)return;
+  const {rows,stats}=S.plot;
+  const segment=S.showTrend?trendSegment(stats,...n1n2()):null;
+  if(segment){
+    c.save();c.beginPath();c.rect(L,T,side,side);c.clip();c.strokeStyle='#a8877a';c.lineWidth=1.8;c.setLineDash([5,4]);c.beginPath();c.moveTo(X(segment.start.x),Y(segment.start.y));c.lineTo(X(segment.end.x),Y(segment.end.y));c.stroke();c.restore();
+  }
+  for(const p of rows){c.beginPath();c.arc(X(p.sinI),Y(p.sinR),4.2,0,Math.PI*2);c.fillStyle='#875a49';c.fill();c.strokeStyle='#fff';c.lineWidth=1;c.stroke();}
+}
+
+/* ---------- 현재 각도 · 사인값 · 핵심 ---------- */
+function updateText(){
+  const [n1,n2]=n1n2(),f=fresnel(n1,n2,S.theta),tc=critDeg(SAMPLES[S.sample].n),out=S.dir==='out';
+  $('vTh').textContent=S.theta.toFixed(1);$('sinI').textContent=f.sinI.toFixed(5);
+  $('vRef').textContent=f.tir?'없음':f.rDeg.toFixed(1);$('uRef').hidden=f.tir;
+  $('sinR').textContent=f.tir?'—':f.sinR.toFixed(5);$('bxRef').classList.toggle('off',f.tir);
+  $('vC').textContent=out?tc.toFixed(1):'없음';$('uC').hidden=!out;
+  $('lbC').innerHTML=out?'임계각 θ<sub>c</sub> (약)':'이 방향의 임계각';$('bxC').classList.toggle('off',!out);
+  $('criticalBtn').disabled=$('beyondBtn').disabled=!out;
+  if(document.activeElement!==$('thRange'))$('thRange').value=String(S.theta);
+  $('lgC').hidden=!out;
+  $('ratioValue').textContent=f.tir?'굴절각 없음':f.ratio===null?'0/0 · 정의 안 됨':'≈ '+(Number(f.sinI.toFixed(5))/Number(f.sinR.toFixed(5))).toFixed(4);
+  renderObservations(f);
+  const count=S.observations.length,stats=S.plot?.stats;
+  $('indexRatio').textContent=stats?`기록된 비 ${stats.minRatio.toFixed(4)}~${stats.maxRatio.toFixed(4)} · 평균 ${stats.mean.toFixed(4)}`:`기록 ${count}개: 기록할 때마다 점이 찍힙니다. 추세선은 5개부터 그릴 수 있습니다.`;
+  const reflected=Math.round(f.R*100),transmitted=100-reflected;
+  $('reflectBar').style.width=reflected+'%';$('transmitBar').style.width=transmitted+'%';
+  $('reflectPercent').textContent=reflected+'%';$('transmitPercent').textContent=transmitted+'%';
+  let k1,k2,note;
+  if(f.status==='critical'){
+    k1=`<b>지금 굴절각 θ₂ = 90.0°</b>입니다. 정확한 경계에 맞췄으며 임계각 표시는 <b>약 ${tc.toFixed(1)}°</b>입니다.`;
+    k2='굴절 모형에서 sin θc / sin 90° = n₂/n₁입니다. 반올림한 임계각 표시와 정확한 경계는 구분합니다.';
+    note='굴절각 90°인 경계도 기록할 수 있습니다. 그래프에는 직접 기록한 점만 표시합니다.';
+    $('benchNote').textContent='점선은 경계면과 나란한 굴절 방향(90°)입니다. 이 경계를 넘어가면 전반사합니다.';
+  }else if(f.tir){
+    k1=`입사각이 정확한 임계각(표시: 약 ${tc.toFixed(1)}°)보다 큽니다. <b>실제 굴절각이 없고 전반사</b>합니다.`;
+    k2=`굴절을 가정하면 sin θ₂ = (n₁/n₂)sin θ₁ ≈ ${f.demand.toFixed(5)}로 1보다 커집니다. 사인값은 1을 넘을 수 없습니다.`;
+    note='전반사 구간에는 실제 굴절각이 없으므로 현재 굴절점을 그리지 않습니다.';
+    $('benchNote').textContent='굴절광은 없고 빛이 모두 시료 안쪽으로 반사됩니다. 입사각을 줄이면 굴절광이 다시 나타납니다.';
+  }else{
+    if(S.theta===0){
+      k1='두 사인값이 모두 0입니다. <b>0/0은 정의되지 않으므로</b> 다른 입사각으로 비교하세요.';
+      k2='0°에서도 두 각은 정의되지만, 이 한 경우로 사인비를 나눠 구할 수는 없습니다.';
+    }else if(count<MIN_RECORDS){
+      k1=`<b>서로 다른 입사각 5개 이상</b>을 관찰하고 ‘기록하기’를 누르세요. 지금은 ${count}개를 기록했습니다.`;
+      k2='기록할 때마다 그래프에 점이 찍힙니다. 5개부터 추세선을 그릴 수 있지만, 기록 수만으로 법칙이 증명되는 것은 아닙니다.';
+    }else if(!stats){
+      k1=`${count}개의 기록점을 표시했습니다. <b>기록값을 확인하세요.</b>`;
+      k2='유효한 서로 다른 각도의 기록이 있어야 추세선을 구할 수 있습니다.';
+    }else if(!stats.consistent){
+      k1='기록들의 사인비 차이가 표시 반올림 범위보다 큽니다. <b>일정하다고 단정할 수 없습니다.</b>';
+      k2='입사각·굴절각과 기록 조건을 다시 확인하고, 다른 각도의 관찰을 보완하세요.';
+    }else{
+      k1=`<b>기록한 ${stats.minAngle.toFixed(1)}~${stats.maxAngle.toFixed(1)}° 범위</b>의 값은 반올림 정밀도 안에서 일정한 사인비와 일치합니다.`;
+      k2=stats.span<10?'다만 관찰한 각도 범위가 좁습니다. 더 넓은 범위에서 자료를 보완하세요.':S.showTrend?'스넬 법칙에서 sin θ₂ = (n₁/n₂)sin θ₁이므로 기울기 m = n₁/n₂입니다. 표의 일정한 사인비와는 역수 관계입니다.':'이 비를 적용하는 굴절 모형에서는 sin θ₂ = sin θ₁ / k로 굴절각을 구합니다. 관찰 밖의 구간은 추가로 확인해야 합니다.';
+    }
+    note=S.theta===0?'0°의 비 0/0은 정의되지 않아 기록하지 않습니다. 그래프의 점은 기록값입니다.':!stats?'기록하기 → 점 추가. 서로 다른 각도 5개 이상 → 추세선 그리기.':'점은 기록값입니다. 추세선은 굴절 가능한 구간으로 연장하며 전반사 구간에는 그리지 않습니다.';
+    $('benchNote').textContent=S.theta===0?'입사각과 굴절각이 모두 0°여서 방향은 꺾이지 않습니다.':out?'시료 → 공기: 굴절각이 입사각보다 큽니다. 두 각은 모두 점선 법선에서 잽니다.':'공기 → 시료: 굴절각이 입사각보다 작습니다. 두 각은 모두 점선 법선에서 잽니다.';
+  }
+  $('key1').innerHTML=k1;$('key2').innerHTML=k2;
+  let graphText=S.plot?(stats?'기록한 점을 표시했습니다. ‘추세선 그리기’를 누르면 선을 추가합니다.':'기록할 때마다 점이 추가됩니다. 서로 다른 각도 5개부터 추세선을 그릴 수 있습니다.'):note;
+  if(S.showTrend&&stats){
+    const m=Number(stats.slope.toFixed(4));
+    const relation=out?'시료 → 공기: n시료 ≈ m':'공기 → 시료: n시료 ≈ 1/m';
+    const estimate=stats.consistent&&m>0?`${relation} ≈ ${(out?m:1/m).toFixed(2)} (공기 n=1.00).`:'사인비가 일정한 모형과 맞지 않아 굴절률 추정은 보류합니다.';
+    graphText=`추세선 기울기 m ≈ ${m.toFixed(4)} · 모형: m=n₁/n₂. ${estimate}`+(out?' 빗금: 전반사 · 굴절각 없음 · 기록 불가.':'');
+  }
+  $('graphNote').textContent=graphText;
+  $('plotLegend').textContent=S.showTrend?(out?'점: 기록값 · 점선: 추세선 · 빗금: 전반사':'점: 기록값 · 점선: 추세선'):'점: 기록값 · 추세선: 굴절 가능한 구간까지 연장';
+  $('key3').textContent=out?'② 이 비가 유지되다가 굴절각이 90°에 이르면 임계각, 더 커지면 전반사입니다.':'① 같은 시료·진행 방향에서 비교합니다. ②로 가면 빛의 방향이 반대가 되어 사인비도 역수가 됩니다.';
+  if(typeof fitLater==='function')fitLater();
+}
+
+let raf = 0;
+function req(){ if (!raf) raf = requestAnimationFrame(()=>{ raf=0; updateText(); drawBench(); drawGraph(); }); }
+function setTheta(v,exact=false){if(!Number.isFinite(v))return;const next=Math.min(MAXA,Math.max(0,exact?v:Math.round(v*10)/10));if(next!==S.theta&&S.error){S.error=false;S.message='각도를 관찰한 뒤 기록하기를 누르면 표와 그래프에 함께 남습니다.';}S.theta=next;req();}
+function syncButtons(){
+  document.querySelectorAll('#smpRow button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.s===S.sample)));
+  document.querySelectorAll('#dirRow button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.d===S.dir)));
+}
+
+/* ---------- 입력 ---------- */
+function angleFromPointer(e){
+  const r = bench.getBoundingClientRect(), x = e.clientX-r.left-geo.cx, y = e.clientY-r.top-geo.cy;
+  const sgn = S.dir==='out' ? 1 : -1;
+  // 레이저는 왼쪽 사분면(시료→공기: 왼쪽 아래, 공기→시료: 왼쪽 위)에서만 움직임
+  const a = Math.atan2(Math.max(0,-x), Math.max(0.0001, sgn*y))/DEG;
+  return Math.min(MAXA, Math.max(0, a));
+}
+let dragging = false;
+bench.addEventListener('pointerdown', e=>{ e.preventDefault(); dragging=true; bench.classList.add('drag'); try{bench.setPointerCapture(e.pointerId);}catch(_){} setTheta(angleFromPointer(e),false,false); bench.focus({preventScroll:true}); });
+bench.addEventListener('pointermove', e=>{ if (dragging) setTheta(angleFromPointer(e),false,false); });
+const endDrag=()=>{dragging=false;bench.classList.remove('drag');};
+bench.addEventListener('pointerup', endDrag); bench.addEventListener('pointercancel', endDrag); bench.addEventListener('lostpointercapture', endDrag);
+$('thRange').addEventListener('input',e=>setTheta(parseFloat(e.target.value),false,false));
+$('recordBtn').addEventListener('click',recordCurrent);
+$('clearBtn').addEventListener('click',()=>{resetRecords();req();});
+$('trendBtn').addEventListener('click',toggleTrend);
+['trialA','trialB','trialC'].forEach((id,i)=>$(id).addEventListener('click',()=>setTheta(comparisonAngles()[i])));
+$('criticalBtn').addEventListener('click',()=>{if(S.dir==='out')setTheta(critDeg(SAMPLES[S.sample].n),true);});
+$('beyondBtn').addEventListener('click',()=>{if(S.dir==='out')setTheta(critDeg(SAMPLES[S.sample].n)+1,true);});
+document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click', ()=>setTheta(S.theta + parseFloat(b.dataset.step))));
+document.querySelectorAll('#smpRow button').forEach(b=>b.addEventListener('click', ()=>{ if(S.sample===b.dataset.s)return;S.sample=b.dataset.s;resetRecords();S.theta=S.dir==='in'?30:10;syncButtons();req(); }));
+document.querySelectorAll('#dirRow button').forEach(b=>b.addEventListener('click', ()=>{ if(S.dir===b.dataset.d)return;S.dir=b.dataset.d;resetRecords();S.theta=S.dir==='in'?30:10;syncButtons();req(); }));
+document.addEventListener('keydown', e=>{
+  if (!$('help').hidden){ if (e.key==='Escape') $('help').hidden=true; return; }
+  if (e.key==='ArrowLeft' || e.key==='ArrowRight'){
+    const d = (e.key==='ArrowRight'?1:-1)*(e.shiftKey?1:0.1);
+    e.preventDefault(); setTheta(S.theta + d);
+  }
+});
+$('helpBtn').addEventListener('click', ()=>{ $('help').hidden=false; });
+$('help').addEventListener('click', e=>{ if (e.target.id==='help' || e.target.hasAttribute('data-close')) $('help').hidden=true; });
+
+/* 조작 칸이 낮은 화면(사이트 iframe 등)에서 넘치면 칸 전체를 살짝 축소(스크롤·잘림 없이) */
+const DASH = matchMedia('(min-width:820px) and (min-height:440px)');
+function fitSide(){
+  const side = $('side'), key = side.querySelector('.key');
+  side.style.zoom = '';
+  if (!DASH.matches || !('zoom' in document.documentElement.style)) return;
+  const prev = key.style.flex; key.style.flex = '0 0 auto';
+  const kids = [...side.children], gap = parseFloat(getComputedStyle(side).rowGap)||0;
+  const cs = getComputedStyle(side), pad = parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom);
+  const need = kids.reduce((a,el)=>a+el.getBoundingClientRect().height,0) + gap*(kids.length-1) + pad;
+  key.style.flex = prev;
+  const avail = side.clientHeight;
+  if (need > avail && avail > 0) side.style.zoom = Math.max(0.7, (avail/need)*0.99);
+}
+let fitT = 0; const fitLater = ()=>{ clearTimeout(fitT); fitT = setTimeout(fitSide, 30); };
+new ResizeObserver(()=>{ req(); fitLater(); }).observe(document.querySelector('.mid'));
+syncButtons();req();
+})();
+</script>
+</body>
+</html>

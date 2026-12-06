@@ -362,5 +362,56 @@
         "wait": 4500
       }
     ]
+  },
+  "total-internal-reflection": {
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "target": ".stagecard",
+    "steps": [
+      {
+        "click": "[data-d=\"out\"]"
+      },
+      {
+        "click": "#trialA"
+      },
+      {
+        "click": "#recordBtn"
+      },
+      {
+        "click": "#trialB"
+      },
+      {
+        "click": "#recordBtn"
+      },
+      {
+        "click": "#trialC"
+      },
+      {
+        "click": "#recordBtn"
+      },
+      {
+        "click": "[data-step=\"1\"]"
+      },
+      {
+        "click": "#recordBtn"
+      },
+      {
+        "click": "[data-step=\"1\"]"
+      },
+      {
+        "click": "#recordBtn"
+      },
+      {
+        "click": "#trendBtn"
+      },
+      {
+        "click": "#beyondBtn"
+      },
+      {
+        "wait": 500
+      }
+    ]
   }
 }
