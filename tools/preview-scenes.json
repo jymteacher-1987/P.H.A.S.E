@@ -413,5 +413,16 @@
         "wait": 500
       }
     ]
+  },
+  "kkabo-science": {
+    "viewport": {
+      "width": 960,
+      "height": 1200
+    },
+    "steps": [
+      {
+        "wait": 900
+      }
+    ]
   }
 }

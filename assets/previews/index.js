@@ -133,6 +133,11 @@ window.PHASE_PREVIEWS = {
       "sourceHash": "8c392870e1a18a6cac3598cbb29f46c188df35f58882b1cc5724162ff0d08d55",
       "bytes": 29658
     },
+    "total-internal-reflection": {
+      "src": "assets/previews/total-internal-reflection-d640677293.webp",
+      "sourceHash": "de20dd5747df40e6e141989ac028d865edfd1bd68d9522732d68be664c839244",
+      "bytes": 24696
+    },
     "hero-maker": {
       "src": "assets/previews/hero-maker-340c30230e.webp",
       "sourceHash": "7c9656631780fb0070804369ae1452bbbfa5d8a52b7203081db7cb3f54d94804",
@@ -188,10 +193,10 @@ window.PHASE_PREVIEWS = {
       "sourceHash": "01af2936b437a3df64c91b14b228ef1ab197bfd86f36b4626cf3b924e5a6a3e8",
       "bytes": 63480
     },
-    "total-internal-reflection": {
-      "src": "assets/previews/total-internal-reflection-d640677293.webp",
-      "sourceHash": "de20dd5747df40e6e141989ac028d865edfd1bd68d9522732d68be664c839244",
-      "bytes": 24696
+    "kkabo-science": {
+      "src": "assets/previews/kkabo-science-e328a5344b.webp",
+      "sourceHash": "f1cf1b2fb6f41e077bf822a8c81d1d81ff49a9224797fbf339a2ac56a160bf4e",
+      "bytes": 19824
     }
   }
 };

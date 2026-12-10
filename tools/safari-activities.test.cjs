@@ -311,6 +311,41 @@ test('WebKit: all activities on small iPhone screens, older APIs, game start and
             const score=Number((await frame.locator('.round-score strong').innerText()).split('/')[0]);
             assert.ok(Number.isInteger(score)&&score>=0&&score<95,'An inaccurate chosen B line leads to a lower integer score');
           }
+          if (entry.id === 'kkabo-science') {
+            // One canvas draws the whole game; a tap anywhere on its title starts it. body[data-scene] names the
+            // current screen (title → story → map → play) and body[data-view] is "3d" once WebGL is running.
+            const screen = frame.locator('#game');
+            const scene = () => frame.locator('body').getAttribute('data-scene');
+            await frame.waitForFunction(() => document.body.dataset.scene === 'title' && document.body.dataset.view);
+            for (const [width, height] of [[320, 460], [568, 260], [568, 210]]) {
+              await page.setViewportSize({ width, height });
+              await page.waitForTimeout(180);
+              await reachable(screen, 'Kkabo title ' + width + '×' + height);
+            }
+            await page.setViewportSize({ width: 568, height: 260 });
+            await page.waitForTimeout(180);
+            await screen.tap();
+            if (await frame.locator('body').getAttribute('data-view') === '3d') {
+              await frame.waitForFunction(() => document.body.dataset.scene !== 'title');
+              // First visit: story pages turn on taps. The map's start button is the bottom middle of the picture.
+              for (let i = 0; i < 20 && await scene() === 'story'; i++) { await screen.tap(); await page.waitForTimeout(400); }
+              assert.equal(await scene(), 'map', 'Story pages must lead to the stage map');
+              const picture = await screen.boundingBox();
+              await screen.tap({ position: { x: picture.width / 2, y: picture.height * .9 } });
+              await frame.waitForFunction(() => document.body.dataset.scene === 'play');
+              // The touch pad and the three buttons must stay on screen and uncovered, sideways and upright.
+              for (const [width, height] of [[568, 260], [320, 460]]) {
+                await page.setViewportSize({ width, height });
+                await page.waitForTimeout(250);
+                for (const control of ['#dpad', '#bA', '#bB', '#bC']) await reachable(frame.locator(control), 'Kkabo ' + control + ' ' + width + '×' + height);
+              }
+              await frame.locator('#bA').tap();
+            } else {
+              // Without WebGL the title keeps its notice instead of starting a game it cannot draw.
+              await page.waitForTimeout(500);
+              assert.equal(await scene(), 'title', 'Without WebGL the game must stay on its notice');
+            }
+          }
           if (entry.id === 'hero-maker') {
             const normalized = await frame.evaluate(async () => {
               const canvas = document.createElement('canvas'); canvas.width = 40; canvas.height = 30;
