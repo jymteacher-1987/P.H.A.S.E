@@ -61,7 +61,7 @@ npm test
 
 ## 까 보면 과학!
 
-`plays/kkabo-science.html` 한 파일이 게임 전체입니다. 게임 스크립트, 3D 라이브러리(three.js r128), 3D 모델이 모두 이 파일 안에 있고, 바깥에서 읽는 것은 공통 스크립트 두 개와 Google Fonts(Bagel Fat One, Jua)뿐입니다. 이 파일은 따로 보관하는 소스를 하나로 묶은 결과물이며 소스는 이 저장소에 없습니다. 파일을 새 판으로 바꾼 뒤 `node tools/kkabo-science-register.cjs`를 실행하면 두 등록 목록의 캐시 버전을 함께 갱신합니다. 놀이 목록의 마지막에 등록합니다.
+`plays/kkabo-science.html` 한 파일이 게임 전체입니다. 게임 스크립트, 3D 라이브러리(three.js r128), 3D 모델이 모두 이 파일 안에 있고, 바깥에서 읽는 것은 공통 스크립트 두 개와 Google Fonts(Bagel Fat One, Jua)뿐입니다. 이 파일은 따로 보관하는 소스를 하나로 묶은 결과물이며 소스는 이 저장소에 없습니다. 파일을 새 판으로 바꾼 뒤 `node tools/kkabo-science-register.cjs`를 실행하면 두 등록 목록의 캐시 버전을 함께 갱신합니다. 놀이 목록에서 히어로 만들기 바로 다음에 둡니다.
 
 WebGL이 필요합니다. WebGL을 쓸 수 없는 브라우저에서는 제목 화면에 안내만 표시하고 게임을 시작하지 않습니다. `<body>`의 `data-view`는 WebGL 사용 여부(`3d` 또는 `none`), `data-scene`은 현재 화면(`title`, `story`, `map`, `play` 등)입니다. 일반 Safari 활동 검사는 이 값으로 제목 화면 누르기, 이야기 넘기기, 지도에서 출발하기를 확인하고, 568×260과 320×460에서 터치 패드와 버튼 세 개가 화면 안에서 눌리는지 확인합니다. WebGL이 없는 브라우저에서는 안내 화면에 머무는지만 확인합니다.
 
