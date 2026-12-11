@@ -536,7 +536,7 @@ const LEVELS = [
       main: {
         h: 14,
         signs: [
-          '← → 로 움직이고 {A} 로 점프!\n공중에서 {A} 를 또 누르면\n풍선껌을 불어 둥실 떠올라요',
+          '← → 로 움직이고 {A} 로 점프!\n공중에서 {A} 를 또 누르면\n풍선껌을 불어 둥실 떠올라요\n{B} 를 누르면 펑! 터져서 내려와요',
           '{B}: 잠자리채를 휙! 수상한 상품을 덮어 잡아요\n↓: 까서 품고 있던 간식 먹기\n{B}: 다른 곳으로 던지기',
           '상품 위에 뜬 간식을 보세요\n사과면 뉴턴, 용수철이면 훅!\n먹으면 그 과학자로 변신해요',
           '덩굴은 굴러서 뚫거나\n사과를 던져 없애요\n(사과를 품은 등을 까 보면 뉴턴!)',
@@ -1641,10 +1641,10 @@ const FORM_LIST = [
     game: '사과를 아래로 힘껏 던지면 그 반작용으로 몸이 위로 솟는다. 던진 사과는 중력을 받아 포물선을 그린다.',
     note: '사과 하나를 던져 사람이 솟아오를 만큼의 반작용은 과장이다(질량 차이가 크다).' },
   { id: 'hooke', st: 0, name: '훅', sk: '탄성', color: '#58c26a',
-    hint: '{B} 길게 눌렀다 떼기: 용수철 점프 (많이 누를수록 높이)',
+    hint: '{B} 길게 눌렀다 떼기: 용수철 주먹 (많이 누를수록 멀리·세게)   ↑+{B}: 위로',
     law: '훅 법칙: 탄성 한계 안에서 용수철의 탄성력은 변형된 길이에 비례한다(F = kx). 저장되는 탄성 퍼텐셜 에너지는 변형 길이의 제곱에 비례한다.',
-    game: '용수철을 누른 길이에 비례해 튀어 오르는 속력이 커진다. 2배로 누르면 4배 높이까지 올라간다.',
-    note: '공기 저항과 용수철 질량은 무시했다.' },
+    game: '손에 단 용수철을 x만큼 눌렀다 놓으면 장갑이 튀어 나간다. 나가는 거리와 속력이 모두 x에 비례해서, 2배로 누르면 2배 멀리, 2배 빠르게 나간다.',
+    note: '마찰, 공기 저항, 용수철 질량은 무시했다. 그러면 x만큼 눌린 용수철은 원래 길이보다 x만큼 더 늘어난다. 잽의 최소 거리와 피해 1~3단계는 게임에서 정했다.' },
   { id: 'kepler', st: 0, name: '케플러', sk: '행성 운동', color: '#f0b429',
     hint: '위성이 타원 궤도로 돌며 지켜 줘요   {B}: 위성 쏘기',
     law: '행성은 태양을 한 초점으로 하는 타원 궤도를 돈다(제1법칙). 행성과 태양을 잇는 선분이 같은 시간에 쓸고 가는 넓이는 같아서, 가까울 때 빠르고 멀 때 느리다(제2법칙).',
@@ -2169,7 +2169,9 @@ function finishSwallow() {
   else { p.mode = 'play'; popText(ecx(p), p.y - 8, '속이 텅 비었네!', '#fff'); }
 }
 
-// ↓ while floating: the bubble gum bursts and the hero drops
+// the input as a skill sees it while the {B} that burst the gum is still held: {B} is not pressed, everything else is as it is
+const NO_B = { down: k => k !== 'act' && Input.down(k), hit: k => k !== 'act' && Input.hit(k) };
+// {B} or ↓ while floating: the bubble gum bursts and the hero drops
 function popGum(p) {
   p.puff = false;
   if (!(FM[p.ability] && FM[p.ability].fly)) { sfx('pop'); burst(ecx(p) + p.face * 6, p.y - 15, 7, { c: '#ff8fb3', r: 2.5, life: 16, s1: 2.2 }); }
@@ -2191,7 +2193,7 @@ function playerControl() {
   if (p.breath) mv.maxV = 1.1;
   if (p.aura) mv.maxV = 0.6;
   if (netBusy(p) && p.ground) mv.ax = 0;
-  if (F && F.move) F.move(p, I, mv, fv);
+  if (F && F.move) F.move(p, p.popHold ? NO_B : I, mv, fv);
   const ax = mv.ax;
   if (ax && !netBusy(p) && mv.turn) p.face = ax;
   if (ax) { p.vx += ax * mv.acc; if (Math.abs(p.vx) > mv.maxV) p.vx = sgn(p.vx) * Math.max(mv.maxV, Math.abs(p.vx) - 0.45); }
@@ -2228,18 +2230,22 @@ function playerControl() {
   }
 
   p.breath = false; p.aura = false;
-  // floating on bubble gum, {B} still does what it does on foot (the net, or the form's skill); ↓ bursts the gum
-  if (p.puff && I.hit('down') && !p.full) popGum(p);
-  if (p.tg) { if (p.tg.ph === 'back' && I.hit('act')) startNet(I.down('up')); else updateNet(); }
+  // floating on bubble gum (plain or in costume; Charles flies with his balloon instead): {B} or ↓ bursts the gum and the hero
+  // drops. The {B} that burst it does nothing else, and is ignored until it is let go (so holding it does not start a skill).
+  const popB = p.puff && !fly && !p.full && I.hit('act');
+  if (p.puff && !p.full && (popB || I.hit('down'))) { popGum(p); if (popB) p.popHold = true; }
+  if (p.popHold && !I.down('act')) p.popHold = false;
+  const B = p.popHold ? NO_B : I;
+  if (p.tg) { if (p.tg.ph === 'back' && B.hit('act')) startNet(I.down('up')); else updateNet(); }
   else if (p.full) {
     if (I.hit('act')) spit();
     else if (I.hit('down')) startSwallow(false);
   }
   else if (p.ability) {
     if (I.hit('drop')) dropAbility(false);
-    else if (!(p.atk && p.atk.busy) && F && F.ctrl) F.ctrl(p, I, I.down('up'), I.down('down'), fv);
+    else if (!(p.atk && p.atk.busy) && F && F.ctrl) F.ctrl(p, B, I.down('up'), I.down('down'), fv);
   }
-  else if (I.hit('act')) startNet(I.down('up'));
+  else if (B.hit('act')) startNet(I.down('up'));
   if (p.atk) updateAtk();
 
   if (I.hit('up') && p.ground && !netBusy(p) && p.mode === 'play') {
@@ -2285,6 +2291,11 @@ function updatePlayer() {
 const frontBox = (p, len, hh, gap) => ({ x: p.face > 0 ? ecx(p) + (gap || 6) : ecx(p) - (gap || 6) - len, y: ecy(p) - hh, w: len, h: hh * 2 });
 const aroundBox = (x, y, r) => ({ x: x - r, y: y - r, w: r * 2, h: r * 2 });
 function pshot(o) { return addShot(Object.assign({ from: 'p' }, o)); }
+// Hooke's spring punch: HOOKE_X frames of pressing = fully pressed; HOOKE_R = how far a fully pressed spring stretches (px),
+// HOOKE_K = the push given at full press. Both are in proportion to x (a quick jab still reaches HOOKE_MIN).
+const HOOKE_X = 50, HOOKE_R = 96, HOOKE_K = 7, HOOKE_MIN = 18, HOOKE_OUT = 6, HOOKE_BACK = 8;
+const hookeHand = (p, u) => u.up ? { x: ecx(p) + p.face * 3, y: p.y + 2 } : { x: ecx(p) + p.face * 10, y: p.y + 10 };
+function hookeGlove(p, u) { const h = hookeHand(p, u), d = 8 + u.ext; return u.up ? { x: h.x, y: h.y - d } : { x: h.x + p.face * d, y: h.y }; }
 function nearestEnemy(x, y, r, skip) {
   let best = null, bd = r;
   for (const e of room.ents) {
@@ -2416,28 +2427,40 @@ const FM = {
       }
     }
   },
-  hooke: {    // elasticity: launch speed in proportion to how far the spring is pressed
-    move(p, I, mv, fv) {
-      if (fv.ch > 0) { mv.ax = 0; mv.noJump = true; p.vx *= 0.6; }
-      if (fv.rise > 0) {
-        fv.rise--;
-        if (p.vy < 0) { p.ram = { dmg: 3, el: 'heavy' }; hitTiles({ x: p.x + 2, y: p.y - 8, w: p.w - 4, h: 8 }, 'heavy'); }
-        else fv.rise = 0;
-      }
-    },
+  hooke: {    // elasticity: a boxing glove on a spring. Pressed by x and let go, the spring stretches x past its natural length
+              // (no losses), so the punch reaches out in proportion to x, and the glove leaves at a speed in proportion to x.
+    move(p, I, mv, fv) { if (fv.ch > 0 && p.ground) { mv.ax = 0; mv.noJump = true; p.vx *= 0.6; } },
     ctrl(p, I, up, dn, fv) {
-      if (I.down('act') && p.ground) {
-        fv.ch = Math.min(50, (fv.ch || 0) + 1); p.sq = 0.06 + fv.ch / 50 * 0.3;
+      if (fv.pu) return;                                   // the glove is out
+      if (I.down('act')) {
+        if (!fv.ch) fv.up = up;
+        fv.ch = Math.min(HOOKE_X, (fv.ch || 0) + 1); p.sq = p.ground ? 0.04 + fv.ch / HOOKE_X * 0.22 : 0;
         if (fv.ch % 8 === 1) tone(200 + fv.ch * 9, 0.04, 0.04, 'triangle');
       } else if (fv.ch > 0) {
-        if (fv.ch >= 6) {
-          p.vy = -fv.ch * 0.235; p.jumping = false; p.springT = 40; p.coy = 0; p.jbuf = 0; fv.rise = 60; p.sq = -0.32; p.ground = false;
-          sfx('spring'); dust(ecx(p), p.y + p.h, 4);
-        }
-        fv.ch = 0;
+        const x = fv.ch / HOOKE_X;                         // how far the spring was pressed, 0..1
+        fv.pu = { t: 0, x, up: !!(fv.up || up), R: Math.max(HOOKE_MIN, HOOKE_R * x), kx: Math.max(1.2, HOOKE_K * x),
+          dmg: x < 0.4 ? 1 : x < 0.8 ? 2 : 3, heavy: x >= 0.8, ext: 0 };
+        fv.ch = 0; p.sq = -0.12; sfx(x >= 0.8 ? 'spring' : 'swish');
       }
     },
-    tick(p, fv) { if (fv.ch > 0) p.gauge = { v: fv.ch / 50, label: '눌린 길이', color: '#9be06a' }; }
+    tick(p, fv) {
+      if (fv.ch > 0) p.gauge = { v: fv.ch / HOOKE_X, label: '눌린 길이 x', color: '#9be06a' };
+      const u = fv.pu; if (!u) return;
+      u.t++;
+      // out along a quarter swing of the spring, a moment at full stretch, then back
+      const e = u.t <= HOOKE_OUT ? Math.sin(u.t / HOOKE_OUT * Math.PI / 2) : u.t <= HOOKE_OUT + 3 ? 1 : 1 - (u.t - HOOKE_OUT - 3) / HOOKE_BACK;
+      u.ext = Math.max(0, e) * u.R;
+      if (u.t <= HOOKE_OUT + 1) {
+        const g = hookeGlove(p, u), b = { x: g.x - 10, y: g.y - 10, w: 20, h: 20 };
+        // the coil between the hand and the glove hits too, so nothing slips between them
+        const h = hookeHand(p, u), lo = { x: Math.min(h.x, g.x) - 6, y: Math.min(h.y, g.y) - 6, w: Math.abs(g.x - h.x) + 12, h: Math.abs(g.y - h.y) + 12 };
+        for (const box of [b, lo]) hitEnemies(box, u.dmg, u.up ? { el: u.heavy ? 'heavy' : 'air', kx: p.face * u.kx * 0.4 } : { el: u.heavy ? 'heavy' : 'air', kx: p.face * u.kx });
+        if (u.heavy) hitTiles(b, 'heavy');
+        if (u.t === HOOKE_OUT) { part({ k: 'ring', x: g.x, y: g.y, life: 10, r: 4 + u.x * 5, c: '#fff' }); if (u.heavy) shake(2); }
+      }
+      if (u.t >= HOOKE_OUT + 3 + HOOKE_BACK) fv.pu = null;
+    },
+    drop(p, fv) { fv.pu = null; fv.ch = 0; }
   },
   kepler: {   // satellites on an ellipse with the hero at one focus; equal areas in equal times
     tick(p, fv) {
@@ -2989,7 +3012,7 @@ const FXD = {
     for (let i = 0; i <= 48; i++) { const nu = i / 48 * TAU, r = kepR(nu), a = fv.phi + nu; if (i) ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); else ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
     ctx.stroke(); ctx.setLineDash([]);
   },
-  hooke(ctx, p, fv) { if (fv.rise > 0 && p.vy < 0) { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; for (const dx of [-8, 0, 8]) { ctx.beginPath(); ctx.moveTo(ecx(p) + dx, p.y + p.h + 4); ctx.lineTo(ecx(p) + dx, p.y + p.h + 14 - p.vy); ctx.stroke(); } } },
+  hooke(ctx, p, fv) { const u = fv.pu; if (u && u.t <= HOOKE_OUT + 1 && u.x >= 0.3) { const g = hookeGlove(p, u); ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2; for (const o of [-6, 0, 6]) { ctx.beginPath(); if (u.up) { ctx.moveTo(g.x + o, g.y + 14); ctx.lineTo(g.x + o, g.y + 14 + 10 * u.x); } else { ctx.moveTo(g.x - p.face * 14, g.y + o); ctx.lineTo(g.x - p.face * (14 + 10 * u.x), g.y + o); } ctx.stroke(); } } },
   mach(ctx, p, fv) {
     const M = fv.M || 0; if (M < 1) return;
     const mu = Math.asin(1 / M), d = -sgn(p.vx), x = ecx(p) - d * 12, y = ecy(p), L = 78;      // Mach cone: sin(mu) = 1 / M
@@ -4695,6 +4718,37 @@ function makeBagItem(sh) {
   return w;
 }
 const bagKey = sh => !sh ? '' : sh.crate ? 'crate' : sh.orb ? 'orb:' + sh.orb : sh.type ? 'ent:' + sh.type + (sh.inner || '') : 'shot:' + (sh.color || '');
+// ---- Hooke's spring punch: a steel coil from the hand and a boxing glove at its end (only while pressing or punching) ----
+function makeHookeArm() {
+  const T = THREE, g = new T.Group();
+  const pts = []; for (let i = 0; i <= 120; i++) { const a = i / 120 * 7 * TAU; pts.push(new T.Vector3(i / 120, Math.cos(a) * 0.09, Math.sin(a) * 0.09)); }
+  const coil = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 160, 0.022, 5, false), plainMat('#d5d7e0', { rough: 0.3 }));
+  coil.castShadow = true; g.add(coil);
+  const glove = new T.Group(); g.add(glove);
+  const fist = ball(1, '#e2536b', { rough: 0.45 }); fist.scale.set(0.15, 0.135, 0.13); fist.position.x = 0.15; glove.add(fist);
+  const thumb = ball(0.055, '#e2536b', { rough: 0.45 }); thumb.position.set(0.12, 0.07, 0.1); glove.add(thumb);
+  const cuff = rodMesh(0.1, 0.07, '#fffdf0', { rough: 0.5 }); cuff.rotation.z = Math.PI / 2; cuff.position.x = 0.03; glove.add(cuff);
+  const shine = ball(0.035, '#ffffff', { opacity: 0.8, basic: true }); shine.position.set(0.2, 0.07, 0.11); glove.add(shine);
+  glove.scale.setScalar(1.35);
+  g.userData = { coil, glove };
+  return g;
+}
+R3.syncHooke = function () {
+  const p = P, fv = p.fv || {};
+  let g = R3.hookeArm;
+  const on = p.ability === 'hooke' && R3.hero.visible && p.mode === 'play' && (fv.pu || fv.ch > 0);
+  if (!on) { if (g) g.visible = false; return; }
+  if (!g) { g = R3.hookeArm = makeHookeArm(); R3.scene.add(g); }
+  g.visible = true;
+  const u = fv.pu || { up: !!fv.up, ext: 0 }, h = hookeHand(p, u);
+  // pressing: the glove is drawn back against the hand and the coil squeezes; punching: the coil runs out to the glove
+  const len = fv.pu ? 8 + u.ext - 5 : 7 * (1 - fv.ch / HOOKE_X * 0.6);
+  const ang = u.up ? Math.PI / 2 : p.face > 0 ? 0 : Math.PI;
+  g.position.set(h.x / TILE, -h.y / TILE, 0.32); g.rotation.set(0, 0, ang);
+  g.userData.coil.scale.set(Math.max(0.02, len / TILE), 1, 1);
+  g.userData.glove.position.x = len / TILE;
+  g.userData.glove.rotation.x = u.up ? 0 : p.face > 0 ? 0 : Math.PI;      // keep the thumb on top when facing left
+};
 // the net in the plain hero's hand: on the shoulder, swinging, or held up with a catch in the bag
 R3.syncNet = function () {
   const p = P, g = R3.net, u = g.userData;
@@ -4771,6 +4825,8 @@ R3.applyHero = function (g, st) {
   if (fv.arm > 0 || fv.swing > 0) work = 2.2 - (fv.arm || fv.swing) * 0.12;
   else if (fv.punch > 0 || fv.press > 0) work = 1.5;
   else if (fv.on || fv.pull > 0 || fv.ch > 0 || (fv.arm === true)) work = 1.35;
+  // Hooke: the arm points where the spring punch goes
+  if (ab === 'hooke' && (fv.pu || fv.ch > 0)) work = (fv.pu ? fv.pu.up : fv.up) ? 3.0 : 1.5;
   // the plain hero's hand holds the net's grip: the arm points along the pole
   if (work === null && st.net !== undefined && st.net !== null) work = clamp(Math.PI - st.net * Math.PI / 180, 0.35, 3.8);
   if (work !== null) { if (near === 'L') aL = work; else aR = work; }
@@ -4816,6 +4872,7 @@ R3.syncPlayer = function () {
   n.root.position.y = -0.34;
   const fly = !!(FM[ab] && FM[ab].fly);
   const netPhi = R3.syncNet();
+  R3.syncHooke();
   R3.applyHero(g, {
     ab, t: p.t, face: p.face, walk: p.walkT, walking: p.ground && Math.abs(p.vx) > 0.3 && !fv.roll, ground: p.ground || p.mode === 'transform' || !!fv.roll, vy: p.vy, puff: p.puff,
     yaw, full: (!!p.full && !eatOut && !p.full.vend) || (p.mode === 'swallow' && !eat), open: !!(p.tg || p.breath || p.mode === 'hurt' || (p.puff && !fly) || fv.on || (eatOut && !eatBite)),
@@ -5201,7 +5258,7 @@ const STORY = [
   ['수상한 상품마다 과학자의 간식이 숨어 있어요.', '까 보고, 먹고, 변신해서 증거를 찾아 주세요!']
 ];
 const HELP_LINES = [
-  ['← →', '이동'], ['{A}', '점프 · 공중에서 또 누르면 풍선껌으로 둥실'], ['{B}', '잠자리채 휘두르기 · 잡았으면 던지기 · 변신 중엔 기술'],
+  ['← →', '이동'], ['{A}', '점프 · 공중에서 또 누르면 풍선껌으로 둥실 ({B}·↓: 펑!)'], ['{B}', '잠자리채 휘두르기 · 잡았으면 던지기 · 변신 중엔 기술'],
   ['↓', '잡은 상품 까 보기 (품고 있던 간식을 먹고 변신)'], ['↑', '문 들어가기 · 자판기 쓰기 · 잠자리채와 던지기를 위쪽으로'], ['{C}', '변신 풀기 (간식으로 튀어나와요)'], ['P / Esc', '일시정지']
 ];
 // a tiny stage shown behind the title
@@ -5633,7 +5690,7 @@ const Game = {
       this.pauseItems().forEach((s, i) => { panel(ctx, 200, 58 + i * 25, 240, 21, i === this.sel ? '#ffe14a' : 'rgba(255,255,255,0.9)', 8); text(ctx, s, VW / 2, 73.5 + i * 25, { size: 14, align: 'center', color: INK }); });
       let y = 228;
       if (p.ability) { const A = ABIL[p.ability]; text(ctx, A.name + ' · ' + label(A.hint), VW / 2, y, { size: 12, align: 'center', color: '#ffe14a', stroke: INK, sw: 3 }); y += 20; }
-      HELP_LINES.slice(1, 6).forEach((l, i) => { text(ctx, label(l[0]), 190, y + i * 17, { size: 12, align: 'right', color: '#ffe14a' }); text(ctx, l[1], 202, y + i * 17, { size: 12, color: '#fff' }); });
+      HELP_LINES.slice(1, 6).forEach((l, i) => { text(ctx, label(l[0]), 190, y + i * 17, { size: 12, align: 'right', color: '#ffe14a' }); text(ctx, label(l[1]), 202, y + i * 17, { size: 12, color: '#fff' }); });
     }
   },
   d_vend(ctx) {
@@ -5774,7 +5831,7 @@ function drawHelp(ctx) {
   ctx.fillStyle = 'rgba(20,14,32,0.78)'; ctx.fillRect(0, 0, VW, VH);
   panel(ctx, 90, 40, 460, 270, 'rgba(255,253,240,0.97)', 14);
   text(ctx, '조작법', VW / 2, 76, { size: 26, disp: true, align: 'center', color: INK });
-  HELP_LINES.forEach((l, i) => { text(ctx, label(l[0]), 186, 110 + i * 24, { size: 15, align: 'right', color: '#c9482a' }); text(ctx, l[1], 200, 110 + i * 24, { size: 14, color: INK }); });
+  HELP_LINES.forEach((l, i) => { text(ctx, label(l[0]), 186, 110 + i * 24, { size: 15, align: 'right', color: '#c9482a' }); text(ctx, label(l[1]), 200, 110 + i * 24, { size: 14, color: INK }); });
   text(ctx, Input.touch ? '화면 왼쪽 패드로 움직이고, 오른쪽 A · B · C 버튼을 눌러요' : '방향키 대신 W A S D, Z X C 대신 K J L 도 됩니다', VW / 2, 286, { size: 12, align: 'center', color: '#5a5670' });
   text(ctx, Input.touch ? '눌러서 닫기' : 'Enter: 닫기', VW / 2, 302, { size: 12, align: 'center', color: '#5a5670' });
 }
