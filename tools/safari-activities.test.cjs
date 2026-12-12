@@ -180,6 +180,31 @@ test('WebKit: all activities on small iPhone screens, older APIs, game start and
             if (entry.id === 'physics-fighter') assert.equal(await frame.locator('#fightScreen').isVisible(), true);
             if (entry.id === 'giants-shoulders') assert.equal(await frame.locator('[data-do=new]').count(), 0);
           }
+          if (entry.id === 'echo-night') {
+            const start = frame.locator('#home [data-act=start]');
+            const ping = frame.locator('[data-act=ping]');
+            const log = frame.locator('[data-act=log]');
+            for (const [width, height] of [[568, 210], [320, 460]]) {
+              await page.setViewportSize({ width, height });
+              await page.waitForTimeout(200);
+              await reachable(start, 'Echo Night start ' + width + '×' + height);
+            }
+            await start.tap();
+            await reachable(ping, 'Echo Night portrait pulse');
+            await ping.tap();
+            await frame.locator('#cue b').filter({ hasText: '친구가 깨어났어요!' }).waitFor({ state: 'visible' });
+            await log.tap();
+            const rows = frame.locator('#card tbody tr');
+            assert.equal(await rows.count(), 4);
+            assert.match(await rows.first().innerText(), /위\s+130\.0 ms\s+22\.10 m/);
+            await page.setViewportSize({ width: 568, height: 210 });
+            await page.waitForTimeout(250);
+            assert.match(await rows.first().innerText(), /오른쪽\s+130\.0 ms\s+22\.10 m/);
+            await frame.locator('#card .x').tap();
+            for (const name of ['pause', 'log', 'hint', 'ping']) {
+              await reachable(frame.locator('#stage [data-act=' + name + ']'), 'Echo Night landscape ' + name);
+            }
+          }
           if (entry.id === 'penguin-flick') {
             const duel = frame.locator('#home [data-do=duel]');
             for (const [width, height] of [[568, 210], [320, 460]]) {

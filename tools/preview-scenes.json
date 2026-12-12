@@ -446,5 +446,16 @@
         "wait": 600
       }
     ]
+  },
+  "echo-night": {
+    "viewport": {
+      "width": 960,
+      "height": 720
+    },
+    "steps": [
+      {
+        "wait": 600
+      }
+    ]
   }
 }
