@@ -457,5 +457,16 @@
         "wait": 600
       }
     ]
+  },
+  "lunch-tray": {
+    "viewport": {
+      "width": 960,
+      "height": 720
+    },
+    "steps": [
+      {
+        "wait": 600
+      }
+    ]
   }
 }

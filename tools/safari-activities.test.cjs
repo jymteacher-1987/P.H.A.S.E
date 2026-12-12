@@ -180,6 +180,31 @@ test('WebKit: all activities on small iPhone screens, older APIs, game start and
             if (entry.id === 'physics-fighter') assert.equal(await frame.locator('#fightScreen').isVisible(), true);
             if (entry.id === 'giants-shoulders') assert.equal(await frame.locator('[data-do=new]').count(), 0);
           }
+          if (entry.id === 'lunch-tray') {
+            const solo = frame.locator('#home [data-a=solo]');
+            const hint = frame.locator('#keys [data-a=hint]');
+            const put = frame.locator('#keys [data-a=put]');
+            for (const [width, height] of [[568, 210], [320, 460]]) {
+              await page.setViewportSize({ width, height });
+              await page.waitForTimeout(200);
+              await reachable(solo, 'Lunch mission ' + width + '×' + height);
+              await reachable(frame.locator('#home [data-a=two]'), 'Two chefs ' + width + '×' + height);
+            }
+            await solo.tap();
+            await reachable(hint, 'Lunch hint');
+            await frame.locator('#cells [data-index="2"]').tap();
+            await frame.locator('#top [data-a=science]').tap();
+            const moments = frame.locator('#modal .moments td');
+            assert.deepEqual(await moments.allTextContents(), ['−0.08624', '+0.08624', '0.00000']);
+            await frame.locator('#modal .exit').tap();
+            await page.setViewportSize({ width: 568, height: 210 });
+            await page.waitForTimeout(250);
+            await reachable(put, 'Lunch landscape serve');
+            await put.tap();
+            await frame.locator('#order .big b').filter({ hasText: '주먹밥' }).waitFor({ state: 'visible' });
+            assert.match(await frame.locator('#numbers').innerText(), /−2\.63 cm/);
+            await reachable(hint, 'Lunch landscape hint');
+          }
           if (entry.id === 'echo-night') {
             const start = frame.locator('#home [data-act=start]');
             const ping = frame.locator('[data-act=ping]');
