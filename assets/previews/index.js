@@ -197,6 +197,11 @@ window.PHASE_PREVIEWS = {
       "src": "assets/previews/school-rider-46a180f5c1.webp",
       "sourceHash": "01af2936b437a3df64c91b14b228ef1ab197bfd86f36b4626cf3b924e5a6a3e8",
       "bytes": 63480
+    },
+    "orbit-cats": {
+      "src": "assets/previews/orbit-cats-b80dd41082.webp",
+      "sourceHash": "9498d7758cb15e6e17229b06e1731483f7e1aa9187b1bd8fc3017aa51b9eeeb8",
+      "bytes": 69832
     }
   }
 };
