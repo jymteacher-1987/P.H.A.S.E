@@ -180,6 +180,29 @@ test('WebKit: all activities on small iPhone screens, older APIs, game start and
             if (entry.id === 'physics-fighter') assert.equal(await frame.locator('#fightScreen').isVisible(), true);
             if (entry.id === 'giants-shoulders') assert.equal(await frame.locator('[data-do=new]').count(), 0);
           }
+          if (entry.id === 'penguin-flick') {
+            const duel = frame.locator('#home [data-do=duel]');
+            for (const [width, height] of [[568, 210], [320, 460]]) {
+              await page.setViewportSize({ width, height });
+              await page.waitForTimeout(200);
+              await reachable(duel, 'Penguin Flick duel ' + width + '×' + height);
+            }
+            await duel.tap();
+            const first = frame.locator('[data-do=stage][data-index="0"]');
+            await first.waitFor({state:'visible'});
+            await first.tap();
+            await reachable(frame.locator('[data-do=pause]'), 'Penguin Flick pause');
+            await frame.locator('[data-do=pause]').tap();
+            const mode = frame.locator('[data-do=pull]');
+            assert.match(await mode.innerText(), /당기기/);
+            await mode.tap();
+            assert.match(await mode.innerText(), /밀기/);
+            await mode.tap();
+            await frame.locator('#panel .big[data-do=close]').tap();
+            await page.setViewportSize({ width: 568, height: 260 });
+            await page.waitForTimeout(250);
+            await reachable(frame.locator('[data-do=record]'), 'Penguin Flick collision log');
+          }
           if (entry.id === 'orbit-cats') {
             const start = frame.locator('#home [data-action=start]');
             const launch = frame.locator('#launch');
