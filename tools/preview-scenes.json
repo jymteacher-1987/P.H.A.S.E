@@ -424,5 +424,16 @@
         "wait": 900
       }
     ]
+  },
+  "orbit-cats": {
+    "viewport": {
+      "width": 960,
+      "height": 720
+    },
+    "steps": [
+      {
+        "wait": 900
+      }
+    ]
   }
 }

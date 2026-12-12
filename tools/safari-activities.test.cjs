@@ -180,6 +180,32 @@ test('WebKit: all activities on small iPhone screens, older APIs, game start and
             if (entry.id === 'physics-fighter') assert.equal(await frame.locator('#fightScreen').isVisible(), true);
             if (entry.id === 'giants-shoulders') assert.equal(await frame.locator('[data-do=new]').count(), 0);
           }
+          if (entry.id === 'orbit-cats') {
+            const start = frame.locator('#home [data-action=start]');
+            const launch = frame.locator('#launch');
+            const aim = frame.locator('[data-action="angle+"]');
+            for (const [width, height] of [[568, 210], [667, 310], [320, 460]]) {
+              await page.setViewportSize({ width, height });
+              await page.waitForTimeout(180);
+              await reachable(start, 'Orbit Rescue start ' + width + '×' + height);
+            }
+            await start.tap();
+            await reachable(launch, 'Orbit Rescue launch');
+            await reachable(aim, 'Orbit Rescue angle');
+            const speed = await frame.locator('#speedVal').innerText();
+            await aim.tap();
+            assert.equal(await frame.locator('#speedVal').innerText(), speed);
+            await frame.locator('[data-action=reset]').tap();
+            await page.setViewportSize({ width: 568, height: 210 });
+            await page.waitForTimeout(180);
+            await reachable(launch, 'Orbit Rescue short landscape');
+            await launch.tap();
+            await frame.locator('#panel[data-type=finished]').waitFor({ state: 'visible', timeout: 15000 });
+            assert.match(await frame.locator('#stat').innerText(), /1\/1/);
+            await frame.locator('[data-action=next]').tap();
+            await frame.locator('#launch').waitFor({ state: 'visible' });
+            assert.match(await frame.locator('#stage').innerText(), /MISSION 02/);
+          }
           if (entry.id === 'faraday-flight') {
             await frame.waitForFunction(() => !document.querySelector('#startBtn').disabled);
             for (const viewport of [{width:320,height:460},{width:568,height:210},{width:667,height:310}]) {
